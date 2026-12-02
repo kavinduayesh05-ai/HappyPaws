@@ -46,12 +46,19 @@ public class Clinic {
     @Builder.Default
     private ClinicStatus status = ClinicStatus.PENDING;
 
+    // Note from system staff while reviewing (e.g. "Licence checked, recommend approval")
+    @Column(columnDefinition = "TEXT")
+    private String staffNote;
+
+    // Admin's decision note (e.g. rejection reason), sent to the clinic
     @Column(columnDefinition = "TEXT")
     private String reviewNote;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "reviewed_by_id")
     private User reviewedBy;
+
+    private LocalDateTime reviewedAt;
 
     @CreationTimestamp
     @Column(updatable = false)
