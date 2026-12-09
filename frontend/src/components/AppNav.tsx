@@ -77,7 +77,7 @@ export default function AppNav() {
               <div className="text-sm font-bold">{user.fullName}</div>
               <div className="text-xs text-muted">{user.clinicName ?? roleLabel[user.role]}</div>
             </div>
-            <button onClick={logout} aria-label="Log out" className="ml-1 w-10 h-10 rounded-lg flex items-center justify-center text-muted hover:text-danger hover:bg-[#FEE2E2]">
+            <button onClick={() => { logout(); window.location.replace("/"); }} aria-label="Log out" className="ml-1 w-10 h-10 rounded-lg flex items-center justify-center text-muted hover:text-danger hover:bg-[#FEE2E2]">
               <LogOut size={19} />
             </button>
           </div>

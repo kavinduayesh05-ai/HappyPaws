@@ -1,4 +1,5 @@
 "use client";
+import { Suspense } from "react";
 
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -46,7 +47,7 @@ function ReplyBox({ onSend }: { onSend: (text: string) => Promise<boolean> }) {
   );
 }
 
-export default function QuestionPage() {
+function QuestionPageContent() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const toast = useToast();
@@ -275,5 +276,13 @@ export default function QuestionPage() {
         confirmText="Mark as resolved"
       />
     </AppShell>
+  );
+}
+
+export default function QuestionPage() {
+  return (
+    <Suspense fallback={null}>
+      <QuestionPageContent />
+    </Suspense>
   );
 }
