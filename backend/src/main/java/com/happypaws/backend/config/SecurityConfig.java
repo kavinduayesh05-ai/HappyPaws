@@ -46,7 +46,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/questions/**", "/api/clinics/**").permitAll()
-                .requestMatchers("/ws/**").permitAll()          // WebSocket handshake (secured later)
+                .requestMatchers("/ws", "/ws/**").permitAll()
+                .requestMatchers("/error").permitAll()
                 // Role-based areas
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/staff/**").hasAnyRole("ADMIN", "SYSTEM_STAFF")

@@ -9,11 +9,13 @@ import com.happypaws.backend.exception.ApiException;
 import com.happypaws.backend.repository.*;
 import com.happypaws.backend.security.AppUserPrincipal;
 import lombok.RequiredArgsConstructor;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +27,7 @@ public class ChatService {
     private final QuestionRepository questionRepository;
     private final UserRepository userRepository;
     private final PetService petService;
+    private final SimpMessagingTemplate messaging;
 
     @Transactional
     public ConversationSummary start(StartConversationRequest req, AppUserPrincipal owner) {
@@ -57,6 +60,7 @@ public class ChatService {
                 .content(req.message().trim())
                 .build());
 
+        notifyInboxes(conv);
         return toSummary(conv, owner);
     }
 
@@ -95,13 +99,20 @@ public class ChatService {
                 .content(req.content().trim())
                 .build());
         conv.setLastMessageAt(LocalDateTime.now());
-        return toMessage(messageRepository.findById(m.getId()).orElseThrow());
+
+        MessageResponse response = toMessage(messageRepository.findById(m.getId()).orElseThrow());
+        messaging.convertAndSend("/topic/conversations/" + conv.getId(), response);
+        notifyInboxes(conv);
+        return response;
     }
 
     @Transactional
     public ConversationSummary close(Long conversationId, AppUserPrincipal user) {
         Conversation conv = findParticipating(conversationId, user);
         conv.setStatus(ConversationStatus.CLOSED);
+        messaging.convertAndSend("/topic/conversations/" + conv.getId(),
+                (Object) Map.of("type", "CLOSED", "conversationId", conv.getId()));
+        notifyInboxes(conv);
         return toSummary(conv, user);
     }
 
@@ -114,6 +125,12 @@ public class ChatService {
             throw ApiException.notFound("Conversation not found");
         }
         return conv;
+    }
+
+    private void notifyInboxes(Conversation conv) {
+        Map<String, Object> event = Map.of("type", "INBOX_UPDATED", "conversationId", conv.getId());
+        messaging.convertAndSend("/topic/users/" + conv.getOwner().getId() + "/inbox", (Object) event);
+        messaging.convertAndSend("/topic/clinics/" + conv.getClinic().getId() + "/inbox", (Object) event);
     }
 
     private ConversationSummary toSummary(Conversation c, AppUserPrincipal viewer) {
