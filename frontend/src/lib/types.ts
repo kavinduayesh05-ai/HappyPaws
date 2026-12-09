@@ -152,3 +152,14 @@ export interface ClinicAdminView {
   createdAt: string;
   reviewedAt: string | null;
 }
+
+export interface MessageResponse {
+  id: number;
+  conversationId: number;
+  senderId: number;
+  senderName: string;
+  senderRole: Role;
+  content: string;
+  sentAt: string;
+  readAt: string | null;
+}
