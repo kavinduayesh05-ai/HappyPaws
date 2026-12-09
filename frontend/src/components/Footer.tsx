@@ -33,7 +33,7 @@ export default function Footer() {
           </div>
         </div>
         <div className="border-t border-[#24403F] pt-5 flex flex-wrap justify-between gap-3 text-[13px]">
-          <span>© {new Date().getFullYear()} Happy Paws · SE204.3 coursework project</span>
+          <span>© 2026 Happy Paws · SE204.3 coursework project</span>
           <span className="flex gap-5">
             <Link className={link} href="/privacy">Privacy policy</Link>
             <Link className={link} href="/terms">Terms of use</Link>
