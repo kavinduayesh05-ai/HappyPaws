@@ -25,4 +25,6 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
            """)
     List<Question> findInbox(@Param("clinicId") Long clinicId,
                              @Param("statuses") List<QuestionStatus> statuses);
+
+    List<Question> findByStatusOrderByUpdatedAtDesc(QuestionStatus status);
 }

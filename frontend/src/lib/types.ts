@@ -67,6 +67,7 @@ export interface ReplyResponse {
   authorId: number;
   authorName: string;
   authorRole: Role;
+  authorTitle: StaffTitle | null;
   createdAt: string;
 }
 
@@ -76,6 +77,7 @@ export interface AnswerResponse {
   authorId: number;
   authorName: string;
   clinicId: number;
+  authorTitle: StaffTitle | null;
   clinicName: string;
   helpfulCount: number;
   createdAt: string;
@@ -116,6 +118,7 @@ export interface Account {
   clinicId: number | null;
   clinicName: string | null;
   createdAt: string;
+  staffTitle: StaffTitle | null;
 }
 
 export interface ConversationSummary {
@@ -163,3 +166,20 @@ export interface MessageResponse {
   sentAt: string;
   readAt: string | null;
 }
+
+export interface HiddenAnswer {
+  id: number;
+  content: string;
+  authorName: string;
+  clinicName: string;
+  questionId: number;
+  questionTitle: string;
+  createdAt: string;
+}
+
+export interface HiddenContent {
+  questions: QuestionSummary[];
+  answers: HiddenAnswer[];
+}
+
+export type StaffTitle = "VETERINARY_SURGEON" | "VET_NURSE" | "ASSISTANT";

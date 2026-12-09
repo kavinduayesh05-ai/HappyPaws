@@ -1,10 +1,9 @@
 "use client";
-import { Suspense } from "react";
 
-import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { CheckCircle2, MessageCircle, ShieldCheck, ThumbsUp } from "lucide-react";
+import { CheckCircle2, EyeOff, MessageCircle, ShieldAlert, ShieldCheck, ThumbsUp } from "lucide-react";
 import AppShell from "@/components/AppShell";
 import PageHeader from "@/components/ui/PageHeader";
 import Avatar from "@/components/ui/Avatar";
@@ -18,7 +17,10 @@ import { useToast } from "@/context/ToastContext";
 import { api } from "@/lib/api";
 import { categoryLabel, statusInfo } from "@/lib/labels";
 import { timeAgo } from "@/lib/format";
+import TitleTag, { staffTitleLabel } from "@/components/ui/TitleTag";
 import type { QuestionDetail } from "@/lib/types";
+
+type HideTarget = { kind: "question" } | { kind: "answer"; id: number; name: string } | null;
 
 function ReplyBox({ onSend }: { onSend: (text: string) => Promise<boolean> }) {
   const [text, setText] = useState("");
@@ -49,6 +51,7 @@ function ReplyBox({ onSend }: { onSend: (text: string) => Promise<boolean> }) {
 
 function QuestionPageContent() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const { user } = useAuth();
   const toast = useToast();
   const [q, setQ] = useState<QuestionDetail | null>(null);
@@ -57,6 +60,8 @@ function QuestionPageContent() {
   const [posting, setPosting] = useState(false);
   const [confirmResolve, setConfirmResolve] = useState(false);
   const [resolving, setResolving] = useState(false);
+  const [hideTarget, setHideTarget] = useState<HideTarget>(null);
+  const [hiding, setHiding] = useState(false);
 
   const load = useCallback(() => {
     api<QuestionDetail>(`/api/questions/${id}`).then(setQ).catch((e) => setError(e.message));
@@ -88,6 +93,7 @@ function QuestionPageContent() {
 
   const isAuthor = user?.id === q.authorId;
   const isClinic = user?.role === "CLINIC_ADMIN" || user?.role === "CLINIC_STAFF";
+  const isMod = user?.role === "ADMIN" || user?.role === "SYSTEM_STAFF";
   const canAnswer = isClinic && (!q.targetClinicId || q.targetClinicId === user?.clinicId) && q.status !== "RESOLVED";
   const st = statusInfo[q.status];
 
@@ -105,6 +111,27 @@ function QuestionPageContent() {
     await run(() => api(`/api/owner/questions/${q.id}/resolve`, { method: "PUT" }), "Marked as resolved");
     setResolving(false);
     setConfirmResolve(false);
+  };
+
+  const hide = async () => {
+    if (!hideTarget) return;
+    setHiding(true);
+    try {
+      if (hideTarget.kind === "question") {
+        await api(`/api/staff/questions/${q.id}/hide`, { method: "PUT" });
+        toast("success", "Question hidden. You can restore it from Moderation.");
+        router.push("/admin/moderation");
+        return;
+      }
+      await api(`/api/staff/answers/${hideTarget.id}/hide`, { method: "PUT" });
+      toast("success", "Answer hidden. You can restore it from Moderation.");
+      load();
+    } catch (e) {
+      toast("error", e instanceof Error ? e.message : "Couldn't hide this");
+    } finally {
+      setHiding(false);
+      setHideTarget(null);
+    }
   };
 
   return (
@@ -163,9 +190,17 @@ function QuestionPageContent() {
                 <div className="flex-1 min-w-0 flex flex-col gap-2.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold">{a.authorName}</span>
-                    <ShieldCheck size={16} className="text-primary" aria-label="Verified" />
+                    <TitleTag title={a.authorTitle} />
                     <Badge tone="teal">{a.clinicName}</Badge>
                     <span className="text-xs text-muted">· {timeAgo(a.createdAt)}</span>
+                    {isMod && (
+                      <button
+                        onClick={() => setHideTarget({ kind: "answer", id: a.id, name: a.authorName })}
+                        className="ml-auto inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-danger hover:bg-[#FEF2F2] rounded-lg px-2.5 py-1.5 transition-colors"
+                      >
+                        <EyeOff size={14} /> Hide
+                      </button>
+                    )}
                   </div>
                   <p className="leading-relaxed whitespace-pre-line">{a.content}</p>
                   {isAuthor ? (
@@ -189,7 +224,7 @@ function QuestionPageContent() {
                       <div className="flex flex-col gap-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2 text-sm">
                           <span className="font-bold">{r.authorName}</span>
-                          <Badge tone={r.authorRole === "OWNER" ? "neutral" : "teal"}>{r.authorRole === "OWNER" ? "Owner" : "Vet"}</Badge>
+                          <Badge tone={r.authorRole === "OWNER" ? "neutral" : "teal"}>{r.authorRole === "OWNER" ? "Owner" : r.authorTitle ? staffTitleLabel[r.authorTitle] : "Clinic"}</Badge>
                           <span className="text-xs text-muted">{timeAgo(r.createdAt)}</span>
                         </div>
                         <p className="text-sm leading-relaxed">{r.content}</p>
@@ -235,6 +270,16 @@ function QuestionPageContent() {
         </div>
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
+          {isMod && (
+            <div className="bg-surface border border-[#FECACA] rounded-3xl p-6 flex flex-col gap-3">
+              <span className="w-10 h-10 rounded-xl bg-[#FEF2F2] flex items-center justify-center"><ShieldAlert size={20} className="text-danger" /></span>
+              <h3 className="font-bold text-lg">Moderator tools</h3>
+              <p className="text-sm text-muted">Hide this question if it&apos;s spam, offensive or not about pet care. Hidden posts can be restored from Moderation.</p>
+              <Button variant="danger" full onClick={() => setHideTarget({ kind: "question" })}>
+                <EyeOff size={17} /> Hide this question
+              </Button>
+            </div>
+          )}
           {isAuthor && q.status !== "RESOLVED" && (
             <div className="bg-surface border border-border rounded-3xl p-6 flex flex-col gap-3">
               <h3 className="font-bold text-lg">Is your problem solved?</h3>
@@ -274,6 +319,18 @@ function QuestionPageContent() {
         title="Mark as resolved?"
         message="Clinics will stop answering and the question will show as resolved to other owners."
         confirmText="Mark as resolved"
+      />
+
+      <ConfirmDialog
+        open={!!hideTarget}
+        onClose={() => setHideTarget(null)}
+        onConfirm={hide}
+        loading={hiding}
+        title={hideTarget?.kind === "question" ? "Hide this question?" : `Hide ${hideTarget?.kind === "answer" ? hideTarget.name : ""}'s answer?`}
+        message={hideTarget?.kind === "question"
+          ? "It disappears from the public list for everyone. You can restore it later from Moderation."
+          : "The answer disappears from this question for everyone. You can restore it later from Moderation."}
+        confirmText={hideTarget?.kind === "question" ? "Hide question" : "Hide answer"}
       />
     </AppShell>
   );

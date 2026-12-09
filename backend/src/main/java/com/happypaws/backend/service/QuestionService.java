@@ -161,6 +161,29 @@ public class QuestionService {
         findAnswer(id).setHidden(true);
     }
 
+    @Transactional
+    public void restoreQuestion(Long id) {
+        Question q = findQuestion(id);
+        if (q.getStatus() != QuestionStatus.HIDDEN) return;
+        q.setStatus(answerRepository.countByQuestionIdAndHiddenFalse(id) > 0 ? QuestionStatus.ANSWERED : QuestionStatus.OPEN);
+    }
+
+    @Transactional
+    public void restoreAnswer(Long id) {
+        findAnswer(id).setHidden(false);
+    }
+
+    @Transactional(readOnly = true)
+    public HiddenContent hiddenContent() {
+        List<QuestionSummary> questions = questionRepository.findByStatusOrderByUpdatedAtDesc(QuestionStatus.HIDDEN)
+                .stream().map(this::toSummary).toList();
+        List<HiddenAnswer> answers = answerRepository.findByHiddenTrueOrderByCreatedAtDesc().stream()
+                .map(a -> new HiddenAnswer(a.getId(), a.getContent(), a.getAuthor().getFullName(),
+                        a.getClinic().getName(), a.getQuestion().getId(), a.getQuestion().getTitle(), a.getCreatedAt()))
+                .toList();
+        return new HiddenContent(questions, answers);
+    }
+
     // ================= helpers =================
 
     private Question findQuestion(Long id) {
@@ -209,14 +232,14 @@ public class QuestionService {
                 .stream().map(this::toReply).toList();
         return new AnswerResponse(
                 a.getId(), a.getContent(),
-                a.getAuthor().getId(), a.getAuthor().getFullName(),
+                a.getAuthor().getId(), a.getAuthor().getFullName(), a.getAuthor().getStaffTitle(),
                 a.getClinic().getId(), a.getClinic().getName(),
                 a.getHelpfulCount(), a.getCreatedAt(), replies);
     }
 
     private ReplyResponse toReply(Reply r) {
         return new ReplyResponse(r.getId(), r.getContent(),
-                r.getAuthor().getId(), r.getAuthor().getFullName(), r.getAuthor().getRole(),
+                r.getAuthor().getId(), r.getAuthor().getFullName(), r.getAuthor().getRole(), r.getAuthor().getStaffTitle(),
                 r.getCreatedAt());
     }
 }

@@ -43,10 +43,11 @@ public class AccountService {
     public AccountResponse addClinicStaff(AddStaffRequest req, AppUserPrincipal clinicAdmin) {
         User staff = createInvitedUser(req, Role.CLINIC_STAFF);
         staff.setClinic(clinicRepository.getReferenceById(clinicAdmin.getClinicId()));
+        staff.setStaffTitle(req.title() != null ? req.title() : com.happypaws.backend.enums.StaffTitle.ASSISTANT);
         userRepository.save(staff);
 
         String clinicName = clinicRepository.findById(clinicAdmin.getClinicId()).orElseThrow().getName();
-        sendInvite(staff, "a vet at " + clinicName);
+        sendInvite(staff, staff.getStaffTitle().inviteLabel() + " at " + clinicName);
         return AccountResponse.from(staff);
     }
 

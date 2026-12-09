@@ -41,6 +41,11 @@ public class User {
     @Builder.Default
     private boolean enabled = true;
 
+    // Job title for clinic staff (null for clinic admins, owners and system users)
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private com.happypaws.backend.enums.StaffTitle staffTitle;
+
     // Only set for CLINIC_ADMIN and CLINIC_STAFF
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "clinic_id")

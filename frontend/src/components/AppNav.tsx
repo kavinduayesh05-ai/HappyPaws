@@ -33,11 +33,13 @@ const linksByRole: Record<Role | "GUEST", { href: string; label: string }[]> = {
   ],
   ADMIN: [
     { href: "/admin", label: "Dashboard" },
+    { href: "/admin/moderation", label: "Moderation" },
     { href: "/admin/users", label: "Users" },
     { href: "/questions", label: "Questions" },
   ],
   SYSTEM_STAFF: [
     { href: "/admin", label: "Dashboard" },
+    { href: "/admin/moderation", label: "Moderation" },
     { href: "/questions", label: "Questions" },
   ],
 };

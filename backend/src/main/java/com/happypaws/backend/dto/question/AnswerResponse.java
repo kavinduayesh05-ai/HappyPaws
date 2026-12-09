@@ -1,14 +1,16 @@
 package com.happypaws.backend.dto.question;
 
+import com.happypaws.backend.enums.StaffTitle;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** A clinic's comment on a question, with its follow-up replies. */
 public record AnswerResponse(
         Long id,
         String content,
         Long authorId,
         String authorName,
+        StaffTitle authorTitle,
         Long clinicId,
         String clinicName,
         int helpfulCount,
