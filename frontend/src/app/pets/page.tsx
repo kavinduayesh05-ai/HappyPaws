@@ -1,29 +1,86 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { PawPrint, Pencil, Plus, Syringe, Trash2 } from "lucide-react";
-import AppShell from "@/components/AppShell";
-import PageHeader from "@/components/ui/PageHeader";
+import { MessageCircleQuestion, PawPrint, Pencil, Plus, ShieldAlert, ShieldCheck, Syringe, Trash2 } from "lucide-react";
+import AppNav from "@/components/AppNav";
+import RequireAuth from "@/components/RequireAuth";
+import HeroHeader from "@/components/ui/HeroHeader";
 import Modal from "@/components/ui/Modal";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import Alert from "@/components/ui/Alert";
-import Badge from "@/components/ui/Badge";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/context/ToastContext";
 import { api, ApiError } from "@/lib/api";
+import { styleFor } from "@/lib/speciesStyle";
 import type { Pet } from "@/lib/types";
 
 const blank = { name: "", species: "Dog", breed: "", birthDate: "", weightKg: "", gender: "", vaccinated: false };
 type Form = typeof blank;
 
-function PetsManager({ onCount }: { onCount: (n: number) => void }) {
+function PetCard({ p, i, onEdit, onDelete }: { p: Pet; i: number; onEdit: () => void; onDelete: () => void }) {
+  const s = styleFor(p.species);
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: i * 0.06 }}
+      className="group bg-surface border border-border rounded-3xl overflow-hidden flex flex-col hover:shadow-[0_22px_44px_-16px_rgba(0,109,104,0.28)] hover:-translate-y-1 transition-all duration-300"
+    >
+      <div className={`relative h-24 bg-gradient-to-br ${s.band}`}>
+        <s.Icon aria-hidden="true" size={110} className="absolute -right-3 -bottom-6 text-white/40 rotate-[-12deg]" />
+        <div className="absolute top-3 right-3 flex gap-1.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+          <button onClick={onEdit} aria-label={`Edit ${p.name}`} className="w-9 h-9 rounded-xl bg-white/90 hover:bg-white flex items-center justify-center text-heading shadow-sm">
+            <Pencil size={15} />
+          </button>
+          <button onClick={onDelete} aria-label={`Remove ${p.name}`} className="w-9 h-9 rounded-xl bg-white/90 hover:bg-white flex items-center justify-center text-danger shadow-sm">
+            <Trash2 size={15} />
+          </button>
+        </div>
+      </div>
+
+      <div className="px-6 pb-6 -mt-10 flex flex-col gap-4 flex-1">
+        <div className="flex items-end gap-4">
+          <span className={`w-20 h-20 rounded-3xl ${s.tile} border-4 border-white shadow-md flex items-center justify-center`}>
+            <s.Icon size={38} className={s.fg} />
+          </span>
+          <div className="pb-1 min-w-0">
+            <h3 className="text-xl font-extrabold truncate">{p.name}</h3>
+            <p className="text-sm text-muted truncate">{p.breed ? `${p.breed} · ` : ""}{p.species}</p>
+          </div>
+        </div>
+
+        <dl className="grid grid-cols-3 rounded-2xl border border-border divide-x divide-border">
+          {[["Age", p.age ?? "—"], ["Weight", p.weightKg ? `${p.weightKg} kg` : "—"], ["Gender", p.gender ?? "—"]].map(([k, v]) => (
+            <div key={k} className="py-3 text-center">
+              <dt className="text-[11px] font-bold uppercase tracking-wider text-muted">{k}</dt>
+              <dd className="text-sm font-bold mt-0.5">{v}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold ${p.vaccinated ? "bg-[#ECFDF5] text-[#047857]" : "bg-[#FFF7ED] text-[#C2410C]"}`}>
+          {p.vaccinated ? <ShieldCheck size={18} /> : <ShieldAlert size={18} />}
+          {p.vaccinated ? "Vaccinations up to date" : "Vaccinations not recorded"}
+        </div>
+
+        <Link
+          href={`/questions/ask?petId=${p.id}`}
+          className="mt-auto inline-flex items-center justify-center gap-2 h-11 rounded-xl border border-border font-bold text-sm text-primary-dark hover:bg-aqua-light hover:border-[#B9D9D6] transition-colors"
+        >
+          <MessageCircleQuestion size={17} /> Ask about {p.name}
+        </Link>
+      </div>
+    </motion.div>
+  );
+}
+
+function PetsManager({ pets, loaded, reload }: { pets: Pet[]; loaded: boolean; reload: () => void }) {
   const toast = useToast();
-  const [pets, setPets] = useState<Pet[]>([]);
-  const [loaded, setLoaded] = useState(false);
   const [form, setForm] = useState<Form>(blank);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
@@ -32,19 +89,6 @@ function PetsManager({ onCount }: { onCount: (n: number) => void }) {
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
-
-  const load = () =>
-    api<Pet[]>("/api/pets")
-      .then((p) => {
-        setPets(p);
-        onCount(p.length);
-      })
-      .catch((e) => toast("error", e.message))
-      .finally(() => setLoaded(true));
-
-  useEffect(() => {
-    load();
-  }, []);
 
   const openForm = (p?: Pet) => {
     setForm(p ? {
@@ -56,6 +100,12 @@ function PetsManager({ onCount }: { onCount: (n: number) => void }) {
     setFormError("");
     setOpen(true);
   };
+
+  useEffect(() => {
+    const onOpen = () => openForm();
+    window.addEventListener("open-add-pet", onOpen);
+    return () => window.removeEventListener("open-add-pet", onOpen);
+  }, []);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,7 +120,7 @@ function PetsManager({ onCount }: { onCount: (n: number) => void }) {
       await api(editingId ? `/api/pets/${editingId}` : "/api/pets", { method: editingId ? "PUT" : "POST", json: body });
       setOpen(false);
       toast("success", editingId ? `${form.name} updated` : `${form.name} added to your pets`);
-      load();
+      reload();
     } catch (err) {
       if (err instanceof ApiError && err.fields) setErrors(err.fields);
       setFormError(err instanceof Error ? err.message : "Couldn't save pet");
@@ -85,7 +135,7 @@ function PetsManager({ onCount }: { onCount: (n: number) => void }) {
     try {
       await api(`/api/pets/${toDelete.id}`, { method: "DELETE" });
       toast("success", `${toDelete.name} removed`);
-      load();
+      reload();
     } catch (err) {
       toast("error", err instanceof ApiError && err.status === 409 ? `${toDelete.name} is linked to a question, so it can't be removed.` : "Couldn't remove pet");
     } finally {
@@ -97,85 +147,45 @@ function PetsManager({ onCount }: { onCount: (n: number) => void }) {
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm({ ...form, [k]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value });
 
-  if (!loaded) {
-    return (
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {[0, 1, 2].map((i) => <Skeleton key={i} className="h-[236px] rounded-3xl" />)}
-      </div>
-    );
-  }
+  const preview = styleFor(form.species);
 
   return (
     <>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {pets.map((p, i) => (
-          <motion.div
-            key={p.id}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.06 }}
-            whileHover={{ y: -4 }}
-            className="bg-surface border border-border rounded-3xl p-6 flex flex-col gap-4 hover:shadow-[0_14px_34px_rgba(0,109,104,0.1)] transition-shadow"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="w-14 h-14 shrink-0 rounded-2xl bg-aqua-light flex items-center justify-center">
-                  <PawPrint size={28} className="text-primary-dark" />
-                </span>
-                <div className="min-w-0">
-                  <div className="text-lg font-bold truncate">{p.name}</div>
-                  <div className="text-sm text-muted truncate">{p.breed ? `${p.breed} · ` : ""}{p.species}</div>
-                </div>
-              </div>
-              {p.vaccinated && <Badge tone="success"><Syringe size={12} /> Vaccinated</Badge>}
-            </div>
-            <div className="grid grid-cols-3 gap-2 bg-blue-light rounded-2xl p-3 text-center">
-              {[["Age", p.age ?? "–"], ["Weight", p.weightKg ? `${p.weightKg} kg` : "–"], ["Gender", p.gender ?? "–"]].map(([k, v]) => (
-                <div key={k}>
-                  <div className="text-xs text-muted">{k}</div>
-                  <div className="text-sm font-bold">{v}</div>
-                </div>
-              ))}
-            </div>
-            <div className="flex gap-2">
-              <Button variant="secondary" size="sm" className="flex-1 min-h-10" onClick={() => openForm(p)}>
-                <Pencil size={15} /> Edit
-              </Button>
-              <Button variant="danger" size="sm" className="min-h-10 w-10 px-0" onClick={() => setToDelete(p)} aria-label={`Remove ${p.name}`}>
-                <Trash2 size={16} />
-              </Button>
-            </div>
-          </motion.div>
-        ))}
+      {!loaded ? (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-[380px] rounded-3xl" />)}
+        </div>
+      ) : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {pets.map((p, i) => (
+            <PetCard key={p.id} p={p} i={i} onEdit={() => openForm(p)} onDelete={() => setToDelete(p)} />
+          ))}
 
-        <motion.button
-          onClick={() => openForm()}
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: pets.length * 0.06 }}
-          whileHover={{ y: -4 }}
-          whileTap={{ scale: 0.98 }}
-          className={`group rounded-3xl border-2 border-dashed border-[#B9D9D6] hover:border-primary bg-surface/60 hover:bg-aqua-light/50 transition-colors flex flex-col items-center justify-center gap-3 p-8 text-center ${
-            pets.length === 0 ? "sm:col-span-2 lg:col-span-3 min-h-[260px]" : "min-h-[236px]"
-          }`}
-        >
-          <span className="w-14 h-14 rounded-2xl bg-aqua-light group-hover:bg-primary-dark flex items-center justify-center transition-colors">
-            <Plus size={28} className="text-primary-dark group-hover:text-white transition-colors" />
-          </span>
-          <span className="text-lg font-bold text-primary-dark">Add a pet</span>
-          <span className="text-sm text-muted max-w-[260px]">
-            {pets.length === 0 ? "Add your first pet to get more specific advice from clinics." : "Name, breed, age and vaccination status."}
-          </span>
-        </motion.button>
-      </div>
+          <motion.button
+            onClick={() => openForm()}
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: pets.length * 0.06 }}
+            className={`group rounded-3xl border-2 border-dashed border-[#B9D9D6] hover:border-primary bg-surface hover:bg-aqua-light/40 transition-colors flex flex-col items-center justify-center gap-3 p-8 text-center ${
+              pets.length === 0 ? "sm:col-span-2 lg:col-span-3 min-h-[300px]" : "min-h-[380px]"
+            }`}
+          >
+            <span className="w-16 h-16 rounded-2xl bg-aqua-light group-hover:bg-primary-dark group-hover:rotate-90 flex items-center justify-center transition-all duration-300">
+              <Plus size={30} className="text-primary-dark group-hover:text-white transition-colors" />
+            </span>
+            <span className="text-lg font-extrabold text-heading">{pets.length === 0 ? "Add your first pet" : "Add another pet"}</span>
+            <span className="text-sm text-muted max-w-[260px]">Clinics give better advice when they know your pet&apos;s age, breed and weight.</span>
+          </motion.button>
+        </div>
+      )}
 
       <Modal
         open={open}
         onClose={() => setOpen(false)}
         onSubmit={save}
         size="lg"
-        icon={PawPrint}
-        title={editingId ? "Edit pet" : "Add a pet"}
+        icon={preview.Icon}
+        title={editingId ? `Edit ${form.name || "pet"}` : "Add a pet"}
         description={editingId ? "Update your pet's details." : "Tell clinics a little about your pet."}
         footer={
           <>
@@ -200,8 +210,9 @@ function PetsManager({ onCount }: { onCount: (n: number) => void }) {
             <Input label="Birth date" name="birthDate" type="date" value={form.birthDate} onChange={set("birthDate")} error={errors.birthDate} />
             <Input label="Weight (kg)" name="weightKg" type="number" step="0.1" min="0" placeholder="12" value={form.weightKg} onChange={set("weightKg")} error={errors.weightKg} />
           </div>
-          <label className="flex items-center gap-3 text-sm font-semibold cursor-pointer bg-blue-light rounded-xl px-4 py-3.5">
+          <label className={`flex items-center gap-3 text-sm font-semibold cursor-pointer rounded-xl px-4 py-3.5 border transition-colors ${form.vaccinated ? "bg-[#ECFDF5] border-[#A7F3D0] text-[#047857]" : "bg-blue-light border-transparent"}`}>
             <input type="checkbox" checked={form.vaccinated} onChange={set("vaccinated")} className="w-5 h-5 accent-[#008F83]" />
+            <Syringe size={17} />
             Vaccinations are up to date
           </label>
         </div>
@@ -220,20 +231,60 @@ function PetsManager({ onCount }: { onCount: (n: number) => void }) {
   );
 }
 
-export default function PetsPage() {
-  const [count, setCount] = useState<number | null>(null);
+function PetsPageInner() {
+  const toast = useToast();
+  const [pets, setPets] = useState<Pet[]>([]);
+  const [loaded, setLoaded] = useState(false);
+
+  const load = () =>
+    api<Pet[]>("/api/pets")
+      .then(setPets)
+      .catch((e) => toast("error", e.message))
+      .finally(() => setLoaded(true));
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const vaccinated = pets.filter((p) => p.vaccinated).length;
+
   return (
-    <AppShell
-      guard={["OWNER"]}
-      header={
-        <PageHeader
-          title="My pets"
-          description="Clinics see these details when you ask a question about a pet."
-          actions={count ? <span className="text-sm font-semibold text-muted bg-background border border-border rounded-full px-4 py-1.5">{count} {count === 1 ? "pet" : "pets"}</span> : null}
-        />
-      }
-    >
-      <PetsManager onCount={setCount} />
-    </AppShell>
+    <>
+      <HeroHeader
+        eyebrow={{ Icon: PawPrint, text: "Your pet profiles" }}
+        title="My pets"
+        description="Keep your pets' details up to date. Clinics see them when you ask a question, so their advice fits your pet."
+        actions={
+          <button
+            onClick={() => window.dispatchEvent(new Event("open-add-pet"))}
+            className="h-12 inline-flex items-center justify-center gap-2 px-6 rounded-2xl bg-secondary hover:bg-[#1A9C94] text-white font-bold shadow-[0_10px_30px_rgba(0,0,0,0.18)] transition-colors"
+          >
+            <Plus size={19} /> Add a pet
+          </button>
+        }
+        stats={loaded ? [
+          { Icon: PawPrint, value: pets.length, label: pets.length === 1 ? "pet" : "pets" },
+          { Icon: ShieldCheck, value: vaccinated, label: "vaccinated" },
+          { Icon: ShieldAlert, value: pets.length - vaccinated, label: "need vaccination records" },
+        ] : undefined}
+      />
+      <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-10">
+        <PetsManager pets={pets} loaded={loaded} reload={load} />
+      </main>
+    </>
+  );
+}
+
+export default function PetsPage() {
+  return (
+    <div className="min-h-screen flex flex-col bg-background">
+      <AppNav />
+      <RequireAuth roles={["OWNER"]}>
+        <PetsPageInner />
+      </RequireAuth>
+      <footer className="border-t border-border bg-surface mt-auto">
+        <div className="max-w-6xl mx-auto px-6 py-5 text-sm text-muted">© 2026 Happy Paws · Verified veterinary advice in Sri Lanka</div>
+      </footer>
+    </div>
   );
 }

@@ -40,6 +40,8 @@ function AskForm() {
   useEffect(() => {
     api<Pet[]>("/api/pets").then(setPets).catch(() => {});
     api<PublicClinic[]>("/api/clinics").then(setClinics).catch(() => {});
+    const pre = new URLSearchParams(window.location.search).get("petId");
+    if (pre) setPetId(pre);
   }, []);
 
   const onSubmit = async (e: React.FormEvent) => {
