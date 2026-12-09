@@ -105,3 +105,50 @@ export interface PublicClinic {
   phone: string;
   servicesOffered: string | null;
 }
+
+export interface Account {
+  id: number;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  role: Role;
+  enabled: boolean;
+  clinicId: number | null;
+  clinicName: string | null;
+  createdAt: string;
+}
+
+export interface ConversationSummary {
+  id: number;
+  subject: string;
+  status: "OPEN" | "CLOSED";
+  ownerId: number;
+  ownerName: string;
+  clinicId: number;
+  clinicName: string;
+  petId: number | null;
+  petName: string | null;
+  questionId: number | null;
+  lastMessage: string | null;
+  lastMessageAt: string | null;
+  unreadCount: number;
+}
+
+export type ClinicStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+export interface ClinicAdminView {
+  id: number;
+  name: string;
+  registrationNumber: string;
+  address: string;
+  district: string;
+  phone: string;
+  servicesOffered: string | null;
+  status: ClinicStatus;
+  staffNote: string | null;
+  reviewNote: string | null;
+  adminName: string | null;
+  adminEmail: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+}
