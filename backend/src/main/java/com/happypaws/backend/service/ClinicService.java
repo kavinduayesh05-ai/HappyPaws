@@ -24,6 +24,7 @@ public class ClinicService {
     private final ClinicRepository clinicRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
 
     // ---------- Public ----------
 
@@ -59,7 +60,8 @@ public class ClinicService {
                 .enabled(false)          // can't log in until approved
                 .build());
 
-        // TODO (email step): notify clinic "request received" and notify admin "new request"
+        emailService.sendClinicRequestReceived(admin.getEmail(), admin.getFullName(), clinic.getName());
+        emailService.sendNewClinicRequestToAdmin(clinic.getName(), clinic.getDistrict());
         return ClinicResponse.from(clinic, admin);
     }
 
@@ -115,7 +117,8 @@ public class ClinicService {
         userRepository.findFirstByClinicIdAndRole(c.getId(), Role.CLINIC_ADMIN)
                 .ifPresent(u -> u.setEnabled(true));
 
-        // TODO (email step): send "approved, you can now log in" email
+        userRepository.findFirstByClinicIdAndRole(c.getId(), Role.CLINIC_ADMIN)
+                .ifPresent(u -> emailService.sendClinicApproved(u.getEmail(), u.getFullName(), c.getName(), c.getReviewNote()));
         return toResponse(c);
     }
 
@@ -133,7 +136,8 @@ public class ClinicService {
         // Make sure nobody from this clinic can log in
         userRepository.findByClinicId(c.getId()).forEach(u -> u.setEnabled(false));
 
-        // TODO (email step): send "rejected" email with the reason
+        userRepository.findFirstByClinicIdAndRole(c.getId(), Role.CLINIC_ADMIN)
+                .ifPresent(u -> emailService.sendClinicRejected(u.getEmail(), u.getFullName(), c.getName(), c.getReviewNote()));
         return toResponse(c);
     }
 

@@ -30,6 +30,7 @@ public class QuestionService {
     private final ClinicRepository clinicRepository;
     private final UserRepository userRepository;
     private final PetService petService;
+    private final EmailService emailService;
 
     // ================= Public =================
 
@@ -125,7 +126,8 @@ public class QuestionService {
 
         if (q.getStatus() == QuestionStatus.OPEN) q.setStatus(QuestionStatus.ANSWERED);
 
-        // TODO (email step): email the question owner "a clinic answered your question"
+        emailService.sendAnswerNotification(q.getOwner().getEmail(), q.getOwner().getFullName(), q.getTitle(),
+                clinicRepository.findById(staff.getClinicId()).map(Clinic::getName).orElse("A clinic"), q.getId());
         return toAnswer(answerRepository.findById(a.getId()).orElseThrow());
     }
 
