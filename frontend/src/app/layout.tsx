@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { AuthProvider } from "@/context/AuthContext";
+import { ToastProvider } from "@/context/ToastContext";
 import MotionProvider from "@/components/motion/MotionProvider";
 import "./globals.css";
 
@@ -11,7 +12,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Happy Paws",
+  title: { default: "Happy Paws", template: "%s · Happy Paws" },
   description: "Expert pet care advice from verified veterinary clinics in Sri Lanka",
 };
 
@@ -20,7 +21,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={jakarta.variable}>
       <body className="font-sans antialiased">
         <MotionProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>
+            <ToastProvider>{children}</ToastProvider>
+          </AuthProvider>
         </MotionProvider>
       </body>
     </html>
