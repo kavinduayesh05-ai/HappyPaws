@@ -3,3 +3,5 @@ spring.datasource.password=YOUR_DB_PASSWORD
 # Generate with: openssl rand -base64 64
 app.jwt.secret=YOUR_LONG_RANDOM_SECRET
 app.admin.password=CHOOSE_AN_ADMIN_PASSWORD
+spring.mail.username=YOUR_GMAIL_ADDRESS
+spring.mail.password=YOUR_16_CHAR_APP_PASSWORD
