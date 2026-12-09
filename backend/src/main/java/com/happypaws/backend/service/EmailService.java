@@ -29,8 +29,6 @@ public class EmailService {
     @Value("${app.admin.email}")
     private String adminEmail;
 
-    // ================= Clinic registration =================
-
     @Async
     public void sendClinicRequestReceived(String to, String name, String clinicName) {
         send(to, "We received your clinic registration request",
@@ -66,8 +64,6 @@ public class EmailService {
                 null, null);
     }
 
-    // ================= Questions =================
-
     @Async
     public void sendAnswerNotification(String to, String name, String questionTitle,
                                        String clinicName, Long questionId) {
@@ -77,7 +73,21 @@ public class EmailService {
                 "View answer", frontendUrl + "/questions/" + questionId);
     }
 
-    // ================= core =================
+    @Async
+    public void sendStaffInvite(String to, String name, String joinedAs, String link) {
+        send(to, "You've been added to Happy Paws", "Hi " + esc(name) + ",",
+                "You've been added to Happy Paws as <b>" + esc(joinedAs) + "</b>. "
+                        + "Click the button below to set your password. This link works for 48 hours.",
+                "Set my password", link);
+    }
+
+    @Async
+    public void sendPasswordReset(String to, String name, String link) {
+        send(to, "Reset your Happy Paws password", "Hi " + esc(name) + ",",
+                "We received a request to reset your password. This link works for 30 minutes. "
+                        + "If you didn't ask for this, you can ignore this email.",
+                "Reset password", link);
+    }
 
     private void send(String to, String subject, String greeting, String bodyHtml,
                       String buttonText, String buttonUrl) {
@@ -97,7 +107,6 @@ public class EmailService {
             mailSender.send(message);
             log.info("Email sent to {}: {}", to, subject);
         } catch (Exception e) {
-            // never break the main action because an email failed
             log.error("Failed to send email to {}: {}", to, e.getMessage());
         }
     }
