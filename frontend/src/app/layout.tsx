@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import SplashScreen from "@/components/SplashScreen";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { AuthProvider } from "@/context/AuthContext";
 import { ToastProvider } from "@/context/ToastContext";
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={jakarta.variable}>
       <body className="font-sans antialiased">
+        <SplashScreen />
         <MotionProvider>
           <AuthProvider>
             <ToastProvider>{children}</ToastProvider>
